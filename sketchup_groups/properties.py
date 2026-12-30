@@ -47,6 +47,15 @@ def _on_scene_origin_mode_update(self, context):
         _syncing_origin_mode = False
 
 
+
+def _on_empty_display_update(self, context):
+    from . import utils
+    if context and context.scene:
+        for obj in context.scene.objects:
+            if utils.is_group(obj):
+                utils.update_group_empty_size(obj)
+
+
 def _on_isolation_mode_update(self, context):
     from . import utils
     if context and context.scene:
@@ -161,6 +170,36 @@ class SUGroupAddonPreferences(AddonPreferences):
         default=(0.95, 0.22, 0.22, 0.95),
     )
 
+    empty_display_mode: EnumProperty(
+        name="组中心十字光标显示 / Group Axis Cross",
+        description="控制组空物体中心十字线的显示大小，避免小物体被十字光标遮挡",
+        items=[
+            ('AUTO', "自适应物体大小 (Auto)", "Scale axis cross proportionally to group bounding box"),
+            ('HIDDEN', "隐藏十字线（仅保留原点点）", "Hide cross lines completely (size = 0)"),
+            ('FIXED', "固定尺寸 (Fixed)", "Use a fixed display size"),
+        ],
+        default='AUTO',
+        update=_on_empty_display_update,
+    )
+
+    empty_auto_ratio: FloatProperty(
+        name="自适应十字比例 / Auto Cross Ratio",
+        description="自适应模式下，十字光标占组尺寸的比例",
+        min=0.0,
+        max=0.30,
+        default=0.08,
+        update=_on_empty_display_update,
+    )
+
+    empty_fixed_size: FloatProperty(
+        name="固定十字尺寸 / Fixed Cross Size",
+        description="固定尺寸模式下的空物体显示大小",
+        min=0.0,
+        max=1.0,
+        default=0.05,
+        update=_on_empty_display_update,
+    )
+
     bbox_line_width: FloatProperty(
         name="Box Line Width / 包围盒线宽",
         min=1.0,
@@ -197,6 +236,12 @@ class SUGroupAddonPreferences(AddonPreferences):
         col.prop(self, "color_active_edit")
         col.prop(self, "color_locked")
         col.prop(self, "bbox_line_width")
+        col.separator()
+        col.prop(self, "empty_display_mode")
+        if self.empty_display_mode == 'AUTO':
+            col.prop(self, "empty_auto_ratio")
+        elif self.empty_display_mode == 'FIXED':
+            col.prop(self, "empty_fixed_size")
 
         # Interactive Customizable Shortcuts Section
         box3 = layout.box()

@@ -7,7 +7,7 @@ Compatible with Blender 3.6 LTS through Blender 4.5+.
 bl_info = {
     "name": "SketchUp Groups (完整打组与实例系统)",
     "author": "ashu",
-    "version": (1, 2, 11),
+    "version": (1, 2, 12),
     "blender": (3, 6, 0),
     "location": "Topbar & 3D View Header | Sidebar (N) > SU打组 | Right-Click Menu | Customizable Shortcuts",
     "description": (

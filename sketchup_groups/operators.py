@@ -79,6 +79,10 @@ def _create_container(
     for obj in top_objs:
         utils.parent_keep_transform(obj, empty_obj)
 
+    # Adaptively size the empty cross cursor to fit the group's bounding box
+    context.view_layer.update()
+    utils.update_group_empty_size(empty_obj)
+
     # Select only the newly created group container
     bpy.ops.object.select_all(action='DESELECT')
     empty_obj.select_set(True)

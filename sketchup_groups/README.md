@@ -1,4 +1,4 @@
-# SketchUp Groups for Blender（Blender 完整 SketchUp 打组与组件插件 v1.2.11）
+# SketchUp Groups for Blender（Blender 完整 SketchUp 打组与组件插件 v1.2.12）
 
 兼容 **Blender 3.6 LTS ~ 4.5+**（支持 OpenGL / Metal / Vulkan 渲染后端，无已废弃 `bgl` 依赖）。
 

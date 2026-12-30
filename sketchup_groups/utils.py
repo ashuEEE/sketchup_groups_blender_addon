@@ -427,6 +427,61 @@ def compute_group_obb_origin(group_obj: bpy.types.Object, mode: str) -> Optional
     return group_obj.matrix_world @ local_target
 
 
+
+
+def update_group_empty_size(group_obj: bpy.types.Object) -> None:
+    """
+    Adaptively scale the group Empty's cross-axis display size to match the group's
+    bounding box so tiny objects are never dwarfed by a huge cross cursor.
+    """
+    if group_obj is None or not is_group(group_obj):
+        return
+
+    prefs = get_prefs()
+    mode = prefs.empty_display_mode if prefs and hasattr(prefs, "empty_display_mode") else 'AUTO'
+
+    if mode == 'HIDDEN':
+        group_obj.empty_display_size = 0.0
+        return
+    if mode == 'FIXED':
+        fixed = prefs.empty_fixed_size if prefs and hasattr(prefs, "empty_fixed_size") else 0.05
+        group_obj.empty_display_size = max(0.0, fixed)
+        return
+
+    # AUTO mode: scale proportionally to group's local bounding box extent
+    ratio = prefs.empty_auto_ratio if prefs and hasattr(prefs, "empty_auto_ratio") else 0.08
+    members = get_group_members(group_obj, recursive=True)
+    if not members:
+        group_obj.empty_display_size = 0.02
+        return
+
+    inv_group = group_obj.matrix_world.inverted_safe()
+    local_points: List[Vector] = []
+    for obj in members:
+        if obj.type == 'EMPTY' and is_group(obj):
+            continue
+        rel_mat = inv_group @ obj.matrix_world
+        if obj.type in {'MESH', 'CURVE', 'SURFACE', 'META', 'FONT', 'LATTICE', 'GPENCIL', 'GREASEPENCIL'}:
+            for corner in obj.bound_box:
+                local_points.append(rel_mat @ Vector(corner))
+        else:
+            local_points.append(rel_mat.translation.copy())
+
+    if not local_points:
+        group_obj.empty_display_size = 0.02
+        return
+
+    dx = max(p.x for p in local_points) - min(p.x for p in local_points)
+    dy = max(p.y for p in local_points) - min(p.y for p in local_points)
+    dz = max(p.z for p in local_points) - min(p.z for p in local_points)
+    extent = max(dx, dy, dz)
+
+    # Clamp between 0.0002m and 0.5m so neither tiny mm parts nor huge buildings look awkward
+    target_size = max(0.0002, min(extent * ratio, 0.5))
+    if abs(group_obj.empty_display_size - target_size) > 1e-6:
+        group_obj.empty_display_size = target_size
+
+
 def update_group_origin_dynamic(
     group_obj: bpy.types.Object,
     scene: bpy.types.Scene,
@@ -438,6 +493,7 @@ def update_group_origin_dynamic(
     """
     if group_obj is None or not is_group(group_obj) or is_locked(group_obj):
         return False
+    update_group_empty_size(group_obj)
     prefs = get_prefs()
     if prefs and not prefs.auto_update_group_origin:
         return False
