@@ -16,10 +16,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build installable zip
-        run: python build_addon.py
+        run: |
+          python build_addon.py
+          mv sketchup_groups_blender_addon.zip "sketchup_groups_blender_addon_${GITHUB_REF_NAME}.zip"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: sketchup_groups_blender_addon.zip
+          files: sketchup_groups_blender_addon_${{ github.ref_name }}.zip
